@@ -1,8 +1,12 @@
 # Simulador Robô de Resgate · GabuTRON
 
-**Abrir o simulador: [gaburadigital.github.io/simulador-gabutron](https://gaburadigital.github.io/simulador-gabutron/)**
+<p align="center">
+  <a href="https://gaburadigital.github.io/simulador-resgate-gabutron/"><img src="docs/qrcode.png" width="220" alt="QR code para abrir o simulador"></a>
+</p>
 
-<img src="docs/qrcode.png" width="150" align="right" alt="QR code do simulador">
+<h3 align="center"><a href="https://gaburadigital.github.io/simulador-resgate-gabutron/">gaburadigital.github.io/simulador-resgate-gabutron</a></h3>
+
+<p align="center">Aponte a câmera do celular para o QR code ou toque no link.</p>
 
 Simulador de robótica feito para funcionar **bem no celular** e no computador. O aluno:
 
@@ -10,9 +14,7 @@ Simulador de robótica feito para funcionar **bem no celular** e no computador. 
 2. **Programa** em **blocos** ou **texto** com a linguagem [PSEUDO](https://github.com/GaburaDigital/pseudo);
 3. **Simula** e vê o robô funcionando em pistas inspiradas na **OBR · Robótica de Resgate**.
 
-Na primeira visita, use **Adicionar à tela inicial** (ou **Instalar**) no navegador. Depois, em ⚙️ Configurações, toque em **Preparar para usar sem internet**.
-
-<br clear="right">
+**Dica:** na primeira visita, use **Adicionar à tela inicial** (ou **Instalar**) no navegador para abrir como app. Depois, em **Configurações**, toque em **Preparar para usar sem internet**.
 
 ## O que tem
 
@@ -64,16 +66,12 @@ A lista completa aparece no botão **Funções do robô**, na aba Programar.
 
 ```
 npm install
-npm run dev        # abre em http://localhost:5173/simulador-gabutron/
+npm run dev        # abre em http://localhost:5173/simulador-resgate-gabutron/
 npm run build      # gera dist/
 npm test           # testes no Chrome sem tela (precisa de: pip install playwright && playwright install chromium)
 ```
 
 Para testar no celular pela rede local, use o endereço que o `npm run dev` mostra em "Network". Para depurar no Android, use `chrome://inspect` com o celular no USB.
-
-### Publicação
-
-A cada push na `main`, o GitHub Actions gera o site e publica no GitHub Pages. No GitHub: **Settings → Pages → Source: GitHub Actions**. O endereço segue o nome do repositório (`/simulador-gabutron/`).
 
 ### Atualizar o PSEUDO
 

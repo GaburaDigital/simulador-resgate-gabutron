@@ -1,5 +1,5 @@
 {
-  "name": "simulador-gabutron",
+  "name": "simulador-resgate-gabutron",
   "version": "0.1.0",
   "description": "Simulador de robótica de resgate (OBR) com a placa EV42 e a linguagem PSEUDO. Funciona no celular e no computador.",
   "scripts": {

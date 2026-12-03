@@ -26,7 +26,7 @@ function listaArquivos(): Plugin {
 }
 
 export default defineConfig({
-  base: process.env.BASE ?? "/simulador-gabutron/",
+  base: process.env.BASE ?? "/simulador-resgate-gabutron/",
   plugins: [listaArquivos()],
   build: { target: "es2020", chunkSizeWarningLimit: 900, assetsInlineLimit: 0 },
   server: { host: true },

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORTA = 4180
-URL = f"http://localhost:{PORTA}/simulador-gabutron/"
+URL = f"http://localhost:{PORTA}/simulador-resgate-gabutron/"
 
 @contextmanager
 def servidor():

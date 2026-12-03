@@ -53,7 +53,7 @@ with servidor() as url, sync_playwright() as p:
     pg.wait_for_function("window.__sim && window.Pseudo")
     # expõe pistas e exemplos para o teste
     pg.add_script_tag(type="module", content="""
-      const m1 = await import('/simulador-gabutron/src/pista/pistas_prontas.ts').catch(() => null);
+      const m1 = await import('/simulador-resgate-gabutron/src/pista/pistas_prontas.ts').catch(() => null);
     """)
     ex = pg.evaluate("""() => { const sel = document.querySelector('#selExemplo'); return [...sel.options].map(o => o.value).filter(Boolean); }""")
     print("exemplos:", ex)
@@ -70,7 +70,7 @@ with servidor() as url, sync_playwright() as p:
       }
       window.__ex = {};
     }""")
-    codigos = pg.evaluate("""async () => { const r = await fetch('/simulador-gabutron/src/programacao/exemplos.ts'); return null; }""")
+    codigos = pg.evaluate("""async () => { const r = await fetch('/simulador-resgate-gabutron/src/programacao/exemplos.ts'); return null; }""")
     def exemplo(id):
         return pg.evaluate("""(id) => new Promise(ok => {
           const sel = document.querySelector('#selExemplo');

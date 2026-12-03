@@ -2,7 +2,7 @@
 
 - linha: gaburaverso
 - nome: Simulador Robô de Resgate · GabuTRON
-- repositorio: simulador-gabutron
+- repositorio: simulador-resgate-gabutron
 - publico: alunos de 11 a 14 anos (robótica, preparação para a OBR · Resgate)
 - plataforma: web (celular Android 4 GB+ e computador)
 - duracao: livre (ferramenta de prática; missões virão depois)
