@@ -5,7 +5,7 @@
 import { TAM, ALTURA_NIVEL, type Arena, type Configuracoes, type ObjetoArena, type Peca, type Robo } from "../tipos";
 import { Piso, classificarCor, cantoSala } from "../pista/piso";
 import { alturaPiso, objetosDosLadrilhos, DEF } from "../pista/ladrilhos";
-import { INFO_PECA, ehSensor, limitesRobo } from "../montagem/pecas";
+import { INFO_PECA, ehSensor, limitesRobo, portasRodas } from "../montagem/pecas";
 
 const RAD = Math.PI / 180;
 
@@ -94,7 +94,7 @@ export class Mundo {
 
   private criarMotores() {
     this.motores.clear();
-    const rodas = this.robo.chassi === "omni" ? ["A", "B", "C", "D"] : ["A", "B"];
+    const rodas = portasRodas(this.robo);
     const ganhos = [1, 0.955, 0.985, 0.97];
     rodas.forEach((p, i) => this.motores.set(p, new Motor(p, 1000, ganhos[i])));
     for (const pc of this.robo.pecas) {
@@ -207,14 +207,15 @@ export class Mundo {
     const r = this.robo;
     const real = this.config.modo === "realidade";
     let vx = 0, vy = 0, w = 0;
+    const pr = portasRodas(r);
     if (r.chassi === "omni") {
-      const a = this.velRoda("A"), b = this.velRoda("B"), c = this.velRoda("C"), d = this.velRoda("D");
+      const a = this.velRoda(pr[0]), b = this.velRoda(pr[1]), c = this.velRoda(pr[2]), d = this.velRoda(pr[3]);
       const k = (r.largura + r.comprimento * 0.6) / 2;
       vx = (a + b + c + d) / 4;
       vy = (a - b - c + d) / 4;
       w = (a - b + c - d) / (4 * k);
     } else {
-      const vl = this.velRoda("A"), vr = this.velRoda("B");
+      const vl = this.velRoda(pr[0]), vr = this.velRoda(pr[1]);
       vx = (vl + vr) / 2;
       w = (vl - vr) / r.largura;
       if (real && r.chassi !== "dif2") w *= 0.88; // pneus arrastam de lado ao girar
@@ -466,6 +467,21 @@ export class Mundo {
     return { cor: nome, luz: Math.round(luz), r: cl(r), g: cl(g), b: cl(b) };
   }
 
+  /**
+   * Leitura infravermelha (sensores de refletância e seguidor de linha): o preto absorve o IR,
+   * o branco e as cores refletem. Por isso o vermelho e o verde parecem "claros" para o IR.
+   */
+  lerIR(px: number, py: number): number {
+    const real = this.config.modo === "realidade";
+    const pts = this.piso.amostras(px + this.ruido(0.3), py + this.ruido(0.3), real ? 0.8 : 0.45);
+    let soma = 0;
+    for (const [r, g, b, a] of pts) {
+      const nome = classificarCor(r, g, b, a);
+      soma += a < 128 ? 0 : nome === "preto" ? 6 : nome === "prata" ? 100 : nome === "branco" ? 92 : 78;
+    }
+    return Math.round(Math.max(0, Math.min(100, soma / pts.length + this.ruido(4))));
+  }
+
   /** Distância (cm) de um raio até o primeiro sólido ou bola. */
   raio(ox: number, oy: number, ang: number, alcance: number, alturaSensor: number): number {
     const dx = Math.cos(ang), dy = Math.sin(ang);
@@ -495,8 +511,14 @@ export class Mundo {
         return { ...base, texto: `${l.cor} · luz ${l.luz}`, ativo: l.cor !== "branco" && l.cor !== "nenhuma", valor: l.cor };
       }
       case "ir": {
-        const l = this.lerChao(sx, sy);
-        return { ...base, texto: `luz ${l.luz}`, ativo: l.luz < 45, valor: l.luz };
+        const v = this.lerIR(sx, sy);
+        return { ...base, texto: `luz ${v}`, ativo: v < 45, valor: v };
+      }
+      case "linha": {
+        // módulo digital: o "potenciômetro" de cada sensor fica um pouco diferente no modo realidade
+        const limiar = 45 + (this.config.modo === "realidade" ? ((p.porta.charCodeAt(0) * 37) % 13) - 6 : 0);
+        const claro = this.lerIR(sx, sy) >= limiar;
+        return { ...base, texto: claro ? "verdadeiro" : "falso", ativo: claro, valor: claro };
       }
       case "barra": {
         const n = p.n ?? 5, esp = n >= 8 ? 0.95 : 1.25;
@@ -504,9 +526,9 @@ export class Mundo {
         for (let i = 0; i < n; i++) {
           const off = (i - (n - 1) / 2) * esp;
           const [qx, qy] = this.local(p.x, p.y + off);
-          v.push(this.lerChao(qx, qy).luz);
+          v.push(this.lerIR(qx, qy));
         }
-        return { ...base, texto: v.map((x) => (x < 45 ? "■" : "□")).join(""), ativo: v.some((x) => x < 45), valor: v };
+        return { ...base, texto: v.map((x) => (x < 45 ? "#" : "·")).join(""), ativo: v.some((x) => x < 45), valor: v };
       }
       case "ultrassom": {
         let d = 255;

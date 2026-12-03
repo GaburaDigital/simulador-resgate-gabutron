@@ -5,6 +5,7 @@ import { TAM, type Arena, type CorChao, type ObjetoArena } from "../tipos";
 import { LADRILHOS, DEF } from "./ladrilhos";
 import { Piso, CORES_CHAO, ESC } from "./piso";
 import { PISTAS } from "./pistas_prontas";
+import { icone } from "../interface/icones";
 
 type Ferramenta = "ladrilho" | "girar" | "subir" | "descer" | "desenhar" | "objeto" | "apagar" | "robo" | "buraco";
 
@@ -127,7 +128,12 @@ export class EditorPista {
         c.fillStyle = CORES_CHAO.branco; c.fillRect(0, 0, 48, 48);
         c.scale(48 / TAM, 48 / TAM);
         d.desenhar(c);
-        if (d.relevo) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#7b4fd6"; c.font = "700 11px system-ui"; c.fillText(d.relevo === "rampa" ? "▲" : "⇅", 3, 13); }
+        if (d.relevo) {
+          // marca desenhada: rampa = triângulo; gangorra = triângulo com tábua
+          c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#7b4fd6";
+          c.beginPath(); c.moveTo(3, 15); c.lineTo(13, 15); c.lineTo(13, 6); c.closePath(); c.fill();
+          if (d.relevo === "gangorra") { c.fillRect(2, 4, 14, 2); }
+        }
         if (d.objetos) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = d.letra === "O" ? "#c2553f" : "rgba(0,0,0,0.25)"; if (d.letra === "O") c.fillRect(19, 19, 10, 10); else { c.fillRect(4, 13, 40, 3); c.fillRect(4, 33, 40, 3); } }
         const s = document.createElement("span"); s.textContent = d.nome;
         b.append(mini, s);
@@ -163,8 +169,11 @@ export class EditorPista {
       dica("Toque na arena para colocar. Obstáculos e paredes: toque de novo em cima para girar 45°.");
     } else if (this.ferramenta === "robo") {
       const giro = document.createElement("div"); giro.className = "larguras";
-      for (const [d, n] of [[-90, "⟲ 90°"], [-15, "⟲ 15°"], [15, "⟳ 15°"], [90, "⟳ 90°"]] as [number, string][]) {
-        const b = document.createElement("button"); b.type = "button"; b.textContent = n;
+      for (const [d, n] of [[-90, "90°"], [-15, "15°"], [15, "15°"], [90, "90°"]] as [number, string][]) {
+        const b = document.createElement("button"); b.type = "button";
+        b.innerHTML = icone(d < 0 ? "girar_esq" : "girar_dir");
+        b.append(n);
+        b.setAttribute("aria-label", `Girar ${n} para ${d < 0 ? "a esquerda" : "a direita"}`);
         b.onclick = () => { this.arena.inicio.ang = (this.arena.inicio.ang + d) % 360; this.mudou(); };
         giro.appendChild(b);
       }
@@ -282,7 +291,7 @@ export class EditorPista {
       if (l.n > 0 || rel) {
         c.fillStyle = "rgba(123,79,214,0.85)";
         c.font = "700 5px system-ui";
-        c.fillText(`${rel === "rampa" ? "▲ rampa " : rel === "gangorra" ? "⇅ gangorra " : ""}${l.n > 0 ? "nível " + l.n : ""}`, x + 1.5, y + 6);
+        c.fillText(`${rel === "rampa" ? "rampa " : rel === "gangorra" ? "gangorra " : ""}${l.n > 0 ? "nível " + l.n : ""}`, x + 1.5, y + 6);
         if (l.n > 0) { c.strokeStyle = "rgba(123,79,214,0.8)"; c.lineWidth = 0.8; c.strokeRect(x + 0.6, y + 0.6, TAM - 1.2, TAM - 1.2); }
       }
     });

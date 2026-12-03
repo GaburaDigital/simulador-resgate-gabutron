@@ -21,9 +21,13 @@ import { gerarRelatorio, capturarBlocos } from "./interface/relatorio";
 import { Som } from "./nucleo/som";
 import { carregarLocal, salvarLocal, projetoNovo, baixar, abrirArquivo, nomeArquivo } from "./nucleo/projeto";
 import { INFO_PECA, ehSensor } from "./montagem/pecas";
+import { icone, aplicarIcones } from "./interface/icones";
+import { pistaPorId, PISTAS as LISTA_PISTAS } from "./pista/pistas_prontas";
+import { carregarScript } from "./programacao/editores";
 import type { Projeto } from "./tipos";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
+aplicarIcones();
 const PASSO = 1 / 120; // passo fixo da física (s)
 
 let projeto: Projeto = carregarLocal();
@@ -45,13 +49,20 @@ const extensoes = criarExtensoes(mundo, tela, () => {});
 
 // ------------------------------------------------------------------ avisos
 let timerAviso: ReturnType<typeof setTimeout> | undefined;
-function aviso(texto: string, tipo: "erro" | "ok" = "ok") {
+function aviso(texto: string, tipo: "erro" | "ok" = "ok", acao?: { rotulo: string; fazer: () => void }) {
   const a = $("#aviso");
-  a.textContent = texto;
+  (a.querySelector(".aviso-texto") as HTMLElement).textContent = texto;
+  const b = a.querySelector(".aviso-acao") as HTMLButtonElement;
+  b.hidden = !acao;
+  if (acao) {
+    b.innerHTML = icone("desfazer");
+    b.append(acao.rotulo);
+    b.onclick = () => { a.classList.remove("visivel"); acao.fazer(); };
+  }
   a.dataset.tipo = tipo;
   a.classList.add("visivel");
   clearTimeout(timerAviso);
-  timerAviso = setTimeout(() => a.classList.remove("visivel"), tipo === "erro" ? 6000 : 3200);
+  timerAviso = setTimeout(() => a.classList.remove("visivel"), acao ? 9000 : tipo === "erro" ? 6000 : 3200);
 }
 
 function salvar() { salvarLocal(projeto); }
@@ -111,7 +122,7 @@ function trocarArena() {
 const selPista = $<HTMLSelectElement>("#selPista");
 function atualizarSelPista() {
   const atual = PISTAS.find((p) => p.criar().nome === projeto.arena.nome);
-  selPista.innerHTML = PISTAS.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("") + (atual ? "" : `<option value="__minha">✏️ ${escaparTexto(projeto.arena.nome)}</option>`);
+  selPista.innerHTML = PISTAS.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("") + (atual ? "" : `<option value="__minha">Minha pista: ${escaparTexto(projeto.arena.nome)}</option>`);
   selPista.value = atual?.id ?? "__minha";
 }
 selPista.onchange = () => {
@@ -150,55 +161,115 @@ marcarModo();
 
 const selExemplo = $<HTMLSelectElement>("#selExemplo");
 selExemplo.innerHTML += EXEMPLOS.map((e) => `<option value="${e.id}">${e.nome}</option>`).join("");
-selExemplo.onchange = async () => {
+selExemplo.onchange = () => {
   const ex = EXEMPLOS.find((e) => e.id === selExemplo.value);
   selExemplo.value = "";
   if (!ex) return;
-  if (!(await confirmar(`Trocar o seu programa pelo exemplo "${ex.nome}"? O robô precisa de: ${ex.precisa}`))) return;
-  prog.definir(ex.codigo);
-  aviso(`Exemplo carregado. Precisa de: ${ex.precisa}`);
+  const d = $<HTMLDialogElement>("#dlgExemplo");
+  $("#exNome").textContent = ex.nome;
+  $("#exPrecisa").textContent = `O robô precisa de: ${ex.precisa}`;
+  $("#exPistaNome").textContent = LISTA_PISTAS.find((p) => p.id === ex.pista)?.nome ?? "";
+  $<HTMLInputElement>("#exRobo").checked = true;
+  $<HTMLInputElement>("#exPista").checked = true;
+  d.showModal();
+  $("#exNao").onclick = () => d.close();
+  $("#exSim").onclick = () => {
+    d.close();
+    // guarda tudo para o botão Desfazer
+    projeto.programa = prog.sincronizarDoAtual();
+    const antes = JSON.parse(JSON.stringify(projeto)) as Projeto;
+    const novo = JSON.parse(JSON.stringify(projeto)) as Projeto;
+    novo.programa = ex.codigo;
+    if ($<HTMLInputElement>("#exRobo").checked) novo.robo = ex.robo();
+    if ($<HTMLInputElement>("#exPista").checked) novo.arena = pistaPorId(ex.pista);
+    carregarProjeto(novo);
+    aviso(`Exemplo "${ex.nome}" aberto.`, "ok", { rotulo: "Desfazer", fazer: () => { carregarProjeto(antes); aviso("Voltou para o seu projeto."); } });
+  };
 };
 
-// ajuda: lista de funções do robô
-$("#btAjuda").onclick = () => {
-  const aj = $("#ajuda");
-  aj.hidden = !aj.hidden;
-  if (!aj.hidden && !aj.childElementCount) montarAjuda(aj);
-  $("#btAjuda").classList.toggle("ativo", !aj.hidden);
+// ajuda: lista de funções do robô (texto ou blocos). No celular cobre a tela toda.
+const ajudaEl = $("#ajuda");
+let verAjuda: "texto" | "blocos" = "texto";
+function abrirAjuda(abrir: boolean) {
+  ajudaEl.hidden = !abrir;
+  $("#btAjuda").classList.toggle("ativo", abrir);
+  document.body.classList.toggle("ajuda-aberta", abrir);
+  if (abrir) { prog.fecharPaleta(); montarAjuda(); }
+}
+$("#btAjuda").onclick = () => abrirAjuda(ajudaEl.hidden === true);
+($(".ajuda-fechar") as HTMLButtonElement).onclick = () => abrirAjuda(false);
+ajudaEl.querySelectorAll<HTMLButtonElement>("[data-ver]").forEach((b) => (b.onclick = () => {
+  verAjuda = b.dataset.ver as "texto" | "blocos";
+  ajudaEl.querySelectorAll<HTMLButtonElement>("[data-ver]").forEach((x) => x.classList.toggle("ativo", x === b));
+  montarAjuda();
+}));
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !ajudaEl.hidden) abrirAjuda(false); });
+
+/** Exemplo de uso de cada função, em código PSEUDO (vira bloco na vista em blocos). */
+function usoDe(m: any, f: any, ev?: any): string {
+  if (ev) return `quando ${ev.names.pt} faca\nfim`;
+  const args = (f.params ?? []).map((pp: any) => (pp.type === "string" ? `"${pp.default ?? ""}"` : pp.type === "number" ? String(pp.default ?? 0) : '"Olá"')).join(", ");
+  const chamada = `${m.names.pt}.${f.names.pt}(${args})`;
+  if (!f.returns) return chamada;
+  if (f.returns === "boolean") return `se ${chamada} entao\nfim`;
+  return `local valor = ${chamada}`;
+}
+
+const DESCRICAO_EVENTO: Record<string, string> = {
+  bump: "Acontece quando o robô bate em algo.",
+  ev42_button: "Acontece quando você toca na placa EV42 da simulação.",
 };
-function montarAjuda(aj: HTMLElement) {
-  const h = document.createElement("h3");
-  h.textContent = "Funções da EV42";
-  aj.appendChild(h);
+
+async function montarAjuda() {
+  const corpo = ajudaEl.querySelector(".ajuda-corpo") as HTMLElement;
+  corpo.innerHTML = "";
   const p = document.createElement("p");
   p.className = "dica";
-  p.textContent = "Motores usam letras (\"A\" a \"H\"); sensores usam números (1 a 8), como na aba Montar. No texto, escreva igual aos exemplos. Também valem os blocos de Eventos, Controle e Operadores.";
-  aj.appendChild(p);
-  for (const e of extensoes) {
-    const t = document.createElement("h4");
-    t.textContent = e.names.pt;
-    aj.appendChild(t);
-    if (e.events?.length) {
-      for (const ev of e.events) {
+  p.textContent = verAjuda === "texto"
+    ? "Motores usam letras (\"A\" a \"H\"); sensores usam números (1 a 8), como na aba Montar. Toque num grupo para abrir."
+    : "Os mesmos comandos em blocos. Eles ficam nas categorias de mesma cor na caixa de blocos. Toque num grupo para abrir.";
+  corpo.appendChild(p);
+  if (verAjuda === "blocos") {
+    try { await carregarScript("pseudo-blocos.js"); } catch (e: any) { aviso(e.message, "erro"); return; }
+  }
+  extensoes.forEach((e, gi) => {
+    const det = document.createElement("details");
+    det.className = "grupo-ajuda";
+    if (gi === 0) det.open = true;
+    const sum = document.createElement("summary");
+    sum.textContent = e.names.pt;
+    det.appendChild(sum);
+    const itens: { codigo: string; desc: string }[] = [];
+    for (const ev of e.events ?? []) itens.push({ codigo: usoDe(null, null, ev), desc: DESCRICAO_EVENTO[ev.id] ?? "" });
+    for (const m of e.modules as any[]) for (const f of m.functions) {
+      const bloco = (f.block?.pt ?? "").replace(/\{(\d)\}/g, (_: string, i: string) => { const pp = f.params[Number(i)]; return pp?.default !== undefined ? `[${pp.default}]` : "[…]"; });
+      itens.push({ codigo: usoDe(m, f), desc: bloco + (f.returns ? (f.returns === "boolean" ? " (verdadeiro ou falso)" : " (devolve um valor)") : "") });
+    }
+    const preencher = () => {
+      if (det.dataset.pronto) return;
+      det.dataset.pronto = "1";
+      for (const it of itens) {
         const li = document.createElement("div");
         li.className = "fn";
-        li.innerHTML = `<code></code><span></span>`;
-        li.firstElementChild!.textContent = `quando ${ev.names.pt} faca ... fim`;
-        li.lastElementChild!.textContent = ev.id === "bump" ? "Acontece quando o robô bate em algo." : "Acontece quando você toca na placa EV42 da simulação.";
-        aj.appendChild(li);
+        if (verAjuda === "texto") {
+          const c = document.createElement("code"); c.textContent = it.codigo.replace(/\n/g, " … ");
+          li.appendChild(c);
+        } else {
+          const div = document.createElement("div"); div.className = "bloco-leitura";
+          li.appendChild(div);
+          try { window.PseudoBlocos.renderReadOnly(div, `--!idioma pt\n${it.codigo.replace(/\\n/g, "\n")}`, { lang: "pt", extensions: extensoes, dark: true }); }
+          catch { div.textContent = it.codigo; }
+        }
+        const sp = document.createElement("span");
+        sp.textContent = verAjuda === "texto" ? it.desc : `No código: ${it.codigo.replace(/\n/g, " … ")}`;
+        li.appendChild(sp);
+        det.appendChild(li);
       }
-    }
-    for (const m of e.modules as any[]) for (const f of m.functions) {
-      const li = document.createElement("div");
-      li.className = "fn";
-      const args = (f.params ?? []).map((pp: any) => (pp.type === "string" ? `"${pp.default ?? ""}"` : pp.type === "number" ? String(pp.default ?? 0) : '"Olá"')).join(", ");
-      li.innerHTML = `<code></code><span></span>`;
-      li.firstElementChild!.textContent = `${m.names.pt}.${f.names.pt}(${args})`;
-      const bloco = (f.block?.pt ?? "").replace(/\{(\d)\}/g, (_: string, i: string) => { const pp = f.params[Number(i)]; return pp?.default !== undefined ? `[${pp.default}]` : "[…]"; });
-      li.lastElementChild!.textContent = bloco + (f.returns ? " → devolve um valor" : "");
-      aj.appendChild(li);
-    }
-  }
+    };
+    det.addEventListener("toggle", () => { if (det.open) preencher(); });
+    corpo.appendChild(det);
+    if (det.open) preencher();
+  });
 }
 
 // ------------------------------------------------------------------ simulação
@@ -229,7 +300,7 @@ mundo.eventos = {
 
 function botoesRodar() {
   document.querySelectorAll<HTMLButtonElement>("[data-rodar]").forEach((b) => {
-    b.textContent = rodando ? "■ Parar" : "▶ Rodar";
+    b.innerHTML = icone(rodando ? "parar" : "rodar") + `<span>${rodando ? "Parar" : "Rodar"}</span>`;
     b.classList.toggle("parar", rodando);
   });
   $("#cena").classList.toggle("rodando", rodando);
@@ -512,6 +583,8 @@ $("#btOffline").onclick = async () => {
 navigator.serviceWorker?.addEventListener("message", (e) => {
   if (e.data === "guardado") aviso("Pronto! O simulador funciona sem internet neste aparelho.");
 });
+
+botoesRodar();
 
 // ------------------------------------------------------------------ começo
 function escaparTexto(s: string) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!)); }

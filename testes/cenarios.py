@@ -75,7 +75,7 @@ with servidor() as url, sync_playwright() as p:
         return pg.evaluate("""(id) => new Promise(ok => {
           const sel = document.querySelector('#selExemplo');
           sel.value = id; sel.dispatchEvent(new Event('change'));
-          setTimeout(() => { document.querySelector('#btSim').click(); setTimeout(() => ok(window.__sim.projeto().programa), 50); }, 50); })""", id)
+          setTimeout(() => { document.querySelector('#exSim').click(); setTimeout(() => ok(window.__sim.projeto().programa), 50); }, 50); })""", id)
     # checa sintaxe de todos os exemplos
     for e in ex:
         cod = exemplo(e)
@@ -91,6 +91,15 @@ with servidor() as url, sync_playwright() as p:
         pg.screenshot(path=f"{SAIDA}/cen_{nome}.png")
         return r
 
+    linha = [
+      {"id": "l1", "tipo": "linha", "porta": "1", "x": 8, "y": -2.2, "dir": "baixo"},
+      {"id": "l2", "tipo": "linha", "porta": "2", "x": 8, "y": 2.2, "dir": "baixo"},
+      {"id": "u", "tipo": "ultrassom", "porta": "4", "x": 9.5, "y": 0, "dir": "frente"},
+    ]
+    r = cenario("linha_oval", "oval", "seguidor_linha", linha, 40)
+    checar(r["quedas"] == 0 and r["xmax"] - r["xmin"] > 80 and r["ymax"] - r["ymin"] > 50, "sensor seguidor de linha: deu a volta na oval")
+    r = cenario("linha_curvas", "curvas", "seguidor_linha", linha, 40)
+    checar(r["quedas"] == 0, "sensor seguidor de linha: curvas sem queda")
     r = cenario("oval", "oval", "seguidor2", pecas_base, 40)
     checar(r["quedas"] == 0 and r["xmax"] - r["xmin"] > 80 and r["ymax"] - r["ymin"] > 50, "oval: deu a volta sem cair")
     r = cenario("curvas", "curvas", "seguidor2", pecas_base, 40)
@@ -100,7 +109,7 @@ with servidor() as url, sync_playwright() as p:
     r = cenario("rampa", "rampa", "seguidor2", pecas_base, 30)
     checar(r["zmax"] > 9, f"rampa: subiu (zmax {r['zmax']:.1f})")
     checar(r["xmax"] > 200, f"rampa: passou da gangorra (xmax {r['xmax']:.0f})")
-    r = cenario("obstaculo", "obstaculo", "desvio", pecas_base, 40)
+    r = cenario("obstaculo", "obstaculo", "desvio", linha, 40)
     checar(r["quedas"] == 0 and not r["erro"] and r["xmax"] - r["xmin"] > 90, f"obstáculo: desvio sem cair/erro ({r['erro']})")
     r = cenario("quadrado", "livre", "quadrado", pecas_base, 20)
     checar(not r["rodando"] and abs(r["x"] - 30) < 3 and abs(r["y"] - 75) < 3, "quadrado: voltou ao início")

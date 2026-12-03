@@ -25,6 +25,12 @@ with servidor() as url, sync_playwright() as p:
         pg.wait_for_timeout(600)
         pg.screenshot(path=f"{SAIDA}/{nome}_inicio.png")
         # simulação: roda o seguidor de linha na oval por alguns segundos (tempo acelerado no laço do jogo)
+        # programa inicial vazio: abre o exemplo do seguidor de linha pelo diálogo
+        checar("quando inicio faca" in pg.evaluate("window.__sim.projeto().programa") and "sensor" not in pg.evaluate("window.__sim.projeto().programa"), f"{nome}: começa sem programa")
+        pg.evaluate("window.__sim.abrirAba('programar')")
+        pg.select_option("#selExemplo", "seguidor_linha")
+        pg.click("#exSim")
+        pg.wait_for_timeout(300)
         pg.evaluate("window.__sim.abrirAba('simular')")
         pg.click("[data-rodar] >> visible=true")
         pg.wait_for_timeout(300)

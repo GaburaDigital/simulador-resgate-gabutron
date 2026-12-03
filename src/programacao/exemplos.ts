@@ -1,12 +1,59 @@
-// Programas de exemplo em PSEUDO. Cada um diz que peças o robô precisa ter.
+// Programas de exemplo em PSEUDO. Cada um diz que peças o robô precisa ter, traz a
+// montagem pronta (para "montar automático") e a pista recomendada.
 
-export interface Exemplo { id: string; nome: string; precisa: string; codigo: string }
+import type { Peca, Robo } from "../tipos";
+import { roboCom } from "../montagem/pecas";
+
+export interface Exemplo { id: string; nome: string; precisa: string; codigo: string; robo: () => Robo; pista: string }
+
+type P = Omit<Peca, "id">;
+const LINHA: P[] = [
+  { tipo: "linha", porta: "1", x: 8, y: -2.2, dir: "baixo" },
+  { tipo: "linha", porta: "2", x: 8, y: 2.2, dir: "baixo" },
+];
+const CORES2: P[] = [
+  { tipo: "cor", porta: "1", x: 8, y: -2.2, dir: "baixo" },
+  { tipo: "cor", porta: "2", x: 8, y: 2.2, dir: "baixo" },
+];
+const ULTRA: P = { tipo: "ultrassom", porta: "4", x: 9.5, y: 0, dir: "frente" };
+
+export const PROGRAMA_VAZIO = `--!idioma pt
+quando inicio faca
+
+fim
+`;
 
 export const EXEMPLOS: Exemplo[] = [
+  {
+    id: "seguidor_linha",
+    nome: "Seguidor de linha (2 sensores seguidores)",
+    precisa: "Sensores seguidores de linha nas portas 1 (esquerda) e 2 (direita), na frente, olhando para o chão.",
+    robo: () => roboCom(LINHA), pista: "oval",
+    codigo: `--!idioma pt
+-- Seguidor de linha com dois sensores seguidores de linha (portas 1 e 2).
+-- O sensor responde verdadeiro no claro e falso quando está em cima do preto.
+quando inicio faca
+    para sempre faca
+        local esquerda = sensor.linha(1)
+        local direita = sensor.linha(2)
+        se esquerda e direita entao
+            -- os dois no branco: a linha está no meio, segue reto
+            robo.rodas(35, 35)
+        senaose nao esquerda entao
+            -- o da esquerda caiu no preto: vira para a esquerda
+            robo.rodas(-10, 40)
+        senaose nao direita entao
+            robo.rodas(40, -10)
+        fim
+    fim
+fim
+`,
+  },
   {
     id: "seguidor2",
     nome: "Seguidor de linha (2 sensores de cor)",
     precisa: "Sensores de cor nas portas 1 (esquerda) e 2 (direita), olhando para o chão.",
+    robo: () => roboCom(CORES2), pista: "curvas",
     codigo: `--!idioma pt
 -- Seguidor de linha com dois sensores de cor (portas 1 e 2)
 -- Os sensores ficam um de cada lado da linha preta.
@@ -30,7 +77,8 @@ fim
   {
     id: "desvio",
     nome: "Seguir linha e desviar de obstáculo",
-    precisa: "Sensores de cor nas portas 1 e 2 e ultrassônico na porta 4 (para a frente).",
+    precisa: "Sensores seguidores de linha nas portas 1 e 2 e ultrassônico na porta 4 (para a frente).",
+    robo: () => roboCom([...LINHA, ULTRA]), pista: "obstaculo",
     codigo: `--!idioma pt
 -- Segue a linha e, quando vê um obstáculo perto, dá a volta nele.
 -- O robô gira no lugar: precisa de espaço! Por isso ele se afasta bastante.
@@ -45,7 +93,7 @@ local funcao desviar()
     robo.girar(90, 40)         -- vira para a linha
     -- anda até achar a linha de novo
     robo.andar(30)
-    espere ate sensor.luz(1) < 40 ou sensor.luz(2) < 40
+    espere ate nao sensor.linha(1) ou nao sensor.linha(2)
     robo.andar_cm(5, 30)
     robo.girar(-90, 40)
 fim
@@ -54,9 +102,9 @@ quando inicio faca
     para sempre faca
         se sensor.distancia(4) < 12 entao
             desviar()
-        senaose sensor.luz(1) < 40 entao
+        senaose nao sensor.linha(1) entao
             robo.rodas(-10, 40)
-        senaose sensor.luz(2) < 40 entao
+        senaose nao sensor.linha(2) entao
             robo.rodas(40, -10)
         senao
             robo.rodas(35, 35)
@@ -69,6 +117,7 @@ fim
     id: "quadrado",
     nome: "Andar em quadrado",
     precisa: "Só as rodas (motores A e B).",
+    robo: () => roboCom([]), pista: "livre",
     codigo: `--!idioma pt
 -- Desenha um quadrado: anda 30 cm e vira 90 graus, quatro vezes.
 quando inicio faca
@@ -84,7 +133,8 @@ fim
   {
     id: "barra",
     nome: "Seguidor proporcional (barra de refletância)",
-    precisa: "Barra de refletância na porta 1, olhando para o chão, na frente do robô.",
+    precisa: "Barra de refletância (8 sensores) na porta 1, olhando para o chão, na frente do robô.",
+    robo: () => roboCom([{ tipo: "barra", porta: "1", x: 8, y: 0, dir: "baixo", n: 8 }]), pista: "curvas",
     codigo: `--!idioma pt
 -- Seguidor proporcional: quanto mais longe a linha está do centro,
 -- mais forte o robô corrige. Teste mudar o "ganho"!
@@ -104,7 +154,8 @@ fim
   {
     id: "cores",
     nome: "Caminho de cores",
-    precisa: "Sensor de cor na porta 1, olhando para o chão (use a pista 9).",
+    precisa: "Sensor de cor na porta 1, no centro, olhando para o chão (pista 9).",
+    robo: () => roboCom([{ tipo: "cor", porta: "1", x: 8, y: 0, dir: "baixo" }]), pista: "cores",
     codigo: `--!idioma pt
 -- Cada cor é uma ordem:
 -- verde = siga, amarelo = devagar, azul = vire à esquerda, vermelho = pare.
@@ -136,7 +187,8 @@ fim
   {
     id: "resgate",
     nome: "Pegar uma vítima com a garra",
-    precisa: "Ultrassônico na porta 4 e garra na porta C, na frente do robô (use a pista 10 · Treino de garra).",
+    precisa: "Ultrassônico na porta 4 e garra na porta C, na frente do robô (pista 10).",
+    robo: () => roboCom([{ tipo: "ultrassom", porta: "4", x: 6, y: 0, dir: "frente" }, { tipo: "garra", porta: "C", x: 8, y: 0, dir: "frente" }]), pista: "garra",
     codigo: `--!idioma pt
 -- Procura uma bola girando, vai até lá e fecha a garra.
 quando inicio faca

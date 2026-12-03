@@ -269,3 +269,72 @@ input[type="range"] { width: 100%; accent-color: var(--lima); height: 28px; }
   .sim-topo button { padding: 4px 8px; font-size: 13px; }
   .cams button span, .sim-topo .rotulo { display: none; }
 }
+
+/* ---------------------------------------------------------------- ícones SVG */
+.ic { width: 20px; height: 20px; flex: none; display: inline-block; vertical-align: middle; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.lista-botoes button { justify-content: flex-start; }
+.abas .ico { display: grid; place-items: center; }
+.abas .ico .ic { width: 22px; height: 22px; }
+.peca-ico .ic { width: 18px; height: 18px; color: #0c1a24; }
+.bt-topo .ic { width: 22px; height: 22px; }
+.bt-rodar .ic { width: 18px; height: 18px; }
+.sim-erro button .ic { width: 16px; height: 16px; }
+.sim-topo button .ic { width: 18px; height: 18px; }
+
+/* ---------------------------------------------------------------- montagem: zoom e rodas */
+.zoom-barra { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; align-items: center; background: rgba(12,26,36,.85); border: 1px solid var(--linha); border-radius: 99px; padding: 3px; }
+.zoom-barra button { min-height: 38px; min-width: 38px; padding: 4px 9px; }
+.zoom-valor { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--texto2); min-width: 42px; text-align: center; }
+.montar-dica { z-index: 2; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.presets button { flex: 1; min-width: 80px; }
+.lista-rodas { display: grid; gap: 5px; margin: 6px 0; }
+.roda-linha { display: grid; grid-template-columns: auto 1fr auto; text-align: left; border-radius: 12px; padding: 6px 10px; font-family: "Nunito"; font-weight: 700; font-size: 14px; }
+.roda-linha b { color: var(--lavanda); font-family: "Baloo 2"; }
+.rodas-cartao h3 .ic { color: var(--lavanda); }
+.rodas-cartao .dica b { color: var(--texto); }
+.props code, .dica code { font-family: "JetBrains Mono", monospace; color: var(--aqua); font-size: 12.5px; }
+.props .pos { font-size: 13px; color: var(--texto2); margin: 6px 0 0; }
+.mover select { min-height: 38px; padding: 4px 10px; font-size: 13px; }
+.portas-titulo { font-family: "Baloo 2"; font-weight: 700; font-size: 13px; color: var(--lavanda); margin-top: 2px; }
+.porta.roda { border-color: var(--violeta); }
+.porta.roda b { color: var(--lavanda); }
+
+/* ---------------------------------------------------------------- ajuda (funções do robô) */
+.ajuda { display: flex; flex-direction: column; padding: 0; }
+.ajuda-topo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--linha); position: sticky; top: 0; background: var(--sup); z-index: 1; }
+.ajuda-topo h3 { margin: 0; flex: 1; font-size: 18px; }
+.ajuda-topo .alternar button { min-height: 32px; padding: 3px 12px; }
+.ajuda-fechar { min-width: 42px; min-height: 42px; padding: 0; }
+.ajuda-corpo { overflow: auto; padding: 4px 12px 16px; flex: 1; overscroll-behavior: contain; }
+.grupo-ajuda { border-bottom: 1px solid var(--linha); }
+.grupo-ajuda summary { font-family: "Baloo 2"; font-weight: 700; font-size: 17px; color: var(--lavanda); padding: 10px 2px; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.grupo-ajuda summary::before { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.grupo-ajuda[open] summary::before { transform: rotate(45deg); }
+.grupo-ajuda summary::-webkit-details-marker { display: none; }
+.bloco-leitura { overflow-x: auto; max-width: 100%; margin: 2px 0; }
+.bloco-leitura svg { display: block; }
+#btAjuda .ic { width: 18px; height: 18px; }
+
+@media (max-width: 899px) {
+  /* no celular a ajuda cobre a tela inteira (menos as abas de baixo) */
+  .ajuda { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--abas-h) + env(safe-area-inset-bottom)); width: 100%; z-index: 40; border-left: 0; box-shadow: none; }
+  #btAjuda span { display: inline; }
+}
+@media (max-width: 420px) {
+  #btAjuda span { display: none; }
+}
+
+/* ---------------------------------------------------------------- aviso com ação */
+.aviso { display: flex; align-items: center; gap: 10px; }
+.aviso.visivel { pointer-events: auto; }
+.aviso-acao { background: var(--lima); color: #0c1a24; border-color: var(--lima); min-height: 34px; padding: 4px 12px; flex: none; }
+.aviso-acao .ic { width: 16px; height: 16px; }
+/* a ajuda fica acima da caixa de blocos do Blockly (que usa z-index alto) */
+.ajuda { z-index: 90; }
+@media (max-width: 899px) { .ajuda { z-index: 90; } }
+body.ajuda-aberta .blocklyToolboxDiv, body.ajuda-aberta .blocklyFlyout { visibility: hidden; }
+.aviso { left: 0; right: 0; margin-inline: auto; width: fit-content; max-width: min(560px, 92vw); transform: translateY(20px); }
+.aviso.visivel { transform: translateY(0); }
+.aviso-texto { min-width: 0; }

@@ -78,16 +78,14 @@ export function criarExtensoes(mundo: Mundo, placa: PlacaEV42, toque: () => void
     const r = mundo.robo;
     toque();
     for (const m of mundo.motores.values()) m.alvo = null;
-    if (r.chassi === "omni") {
-      motor("A").potencia = esq; motor("C").potencia = esq;
-      motor("B").potencia = dir; motor("D").potencia = dir;
-    } else {
-      motor("A").potencia = esq; motor("B").potencia = dir;
-    }
+    for (const p of ladoE()) motor(p).potencia = esq;
+    for (const p of ladoD()) motor(p).potencia = dir;
+    void r;
   }
 
-  const ladoE = () => (mundo.robo.chassi === "omni" ? ["A", "C"] : ["A"]);
-  const ladoD = () => (mundo.robo.chassi === "omni" ? ["B", "D"] : ["B"]);
+  // portas dos motores das rodas, como o aluno ligou na montagem
+  const ladoE = () => { const p = portasRodas(mundo.robo); return mundo.robo.chassi === "omni" ? [p[0], p[2]] : [p[0]]; };
+  const ladoD = () => { const p = portasRodas(mundo.robo); return mundo.robo.chassi === "omni" ? [p[1], p[3]] : [p[1]]; };
 
   // ------------------------------------------------------------------ motores e robô
   const motores = {
@@ -127,7 +125,8 @@ export function criarExtensoes(mundo: Mundo, placa: PlacaEV42, toque: () => void
               if (mundo.robo.chassi !== "omni") throw new ErroAluno("Só o chassi Omni (mecanum) anda de lado. Troque o chassi na aba Montar.");
               const v = num(p, "A potência");
               toque();
-              motor("A").potencia = v; motor("D").potencia = v; motor("B").potencia = -v; motor("C").potencia = -v;
+              const pr = portasRodas(mundo.robo);
+              motor(pr[0]).potencia = v; motor(pr[3]).potencia = v; motor(pr[1]).potencia = -v; motor(pr[2]).potencia = -v;
             } },
           { id: "stop", names: n("parar", "stop"), params: [], block: n("parar o robô", "stop the robot"),
             run: () => { rodas(0, 0); } },
@@ -166,13 +165,16 @@ export function criarExtensoes(mundo: Mundo, placa: PlacaEV42, toque: () => void
       {
         id: "sensor", names: n("sensor", "sensor"), luau: "Sensor",
         functions: [
+          { id: "line", names: n("linha", "line", "linea"), params: [{ type: "number", default: 1 }], returns: "boolean", block: n("seguidor de linha {0} vê claro?", "line sensor {0} sees light?"),
+            run: ([p]: any[]) => ler(peca(p, ["linha"], "um sensor seguidor de linha")).valor },
           { id: "color", names: n("cor", "color"), params: [{ type: "number", default: 1 }], returns: "string", block: n("cor do sensor {0}", "color of sensor {0}"),
             run: ([p]: any[]) => mundo.lerChao(...mundo.posPeca(peca(p, ["cor"], "um sensor de cor"))).cor },
           { id: "sees", names: n("ve_cor", "sees_color", "ve_color"), params: [{ type: "number", default: 1 }, { type: "string", default: "verde" }], returns: "boolean", block: n("sensor {0} vê a cor {1}?", "sensor {0} sees {1}?"),
             run: ([p, c]: any[]) => mundo.lerChao(...mundo.posPeca(peca(p, ["cor"], "um sensor de cor"))).cor === String(c).toLowerCase().trim() },
           { id: "light", names: n("luz", "light"), params: [{ type: "number", default: 1 }], returns: "number", block: n("luz refletida do sensor {0}", "reflected light of sensor {0}"),
             run: ([p]: any[]) => {
-              const pc = peca(p, ["cor", "ir", "barra"], "um sensor de cor ou de refletância");
+              const pc = peca(p, ["cor", "ir", "barra", "linha"], "um sensor de cor ou de refletância");
+              if (pc.tipo === "linha") return mundo.lerIR(...mundo.posPeca(pc));
               const v = ler(pc).valor;
               if (pc.tipo === "cor") return mundo.lerChao(...mundo.posPeca(pc)).luz;
               if (Array.isArray(v)) return Math.round(v.reduce((a, b) => a + b, 0) / v.length);

@@ -29,6 +29,12 @@ texto com a linguagem PSEUDO e vê o robô funcionando em pistas inspiradas na O
 - Placa EV42 com o sistema "GabuTRON": cabeça em ASCII art e falas engraçadas na tela.
 - Só português por enquanto. Sem pontuação/árbitro da OBR nesta fase (virá com as missões).
 - Projeto salvo no aparelho (localStorage) e baixável (.gabutron.json). Relatório em HTML (vira PDF pela impressão) com data, hora, nome/apelido, montagem, programa, modo e observações.
+- (03/12, revisão 1) Sem emoji na interface: todos os ícones são SVG próprios (`src/interface/icones.ts`, traço 2 px, grade 24).
+- (03/12, revisão 1) Projeto novo começa com robô simples (2 rodas + 2 sensores seguidores de linha) e sem programa.
+- (03/12, revisão 1) Exemplos abrem com "Tem certeza?", opção de montar o robô e abrir a pista do exemplo, e botão Desfazer.
+- (03/12, revisão 1) Novo "Sensor seguidor de linha" (IR digital): `sensor.linha(porta)` → verdadeiro no claro, falso no preto. Leitura IR: cores refletem como claro.
+- (03/12, revisão 1) Motores das rodas visíveis e configuráveis: `robo.rodas` guarda as portas (padrão A e B; omni A–D).
+- (03/12, revisão 1) Montagem com zoom, arrastar a vista e centralizar. "Funções do robô" cobre a tela no celular e mostra texto ou blocos.
 - Primeiro teste com alunos: 03/12/2026, 15h. Próximo passo: missões (seguidor, cores, desvio, resgate).
 
 ## Estrutura

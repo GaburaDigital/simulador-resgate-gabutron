@@ -7,7 +7,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { ALTURA_NIVEL, TAM, type Robo } from "../tipos";
 import type { Mundo } from "./mundo";
 import { DEF } from "../pista/ladrilhos";
-import { INFO_PECA, retChassi, ehSensor } from "../montagem/pecas";
+import { INFO_PECA, retChassi, ehSensor, portasRodas } from "../montagem/pecas";
 import { dirLocal } from "./mundo";
 
 export type ModoCamera = "cima" | "livre" | "seguir";
@@ -274,17 +274,31 @@ export class Cena3D {
       this.rodas.push({ malha: g, porta });
     };
     const zr = r.largura / 2;
+    const pr = portasRodas(r);
+    // motor grande (roxo) colado em cada roda
+    const roxo = new THREE.MeshLambertMaterial({ color: 0x7b4fd6 });
+    const motorEm = (x: number, z: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.4, 2.6), roxo);
+      m.position.set(x, raio, z - Math.sign(z) * 2.6);
+      corpo.add(m);
+    };
     if (r.chassi === "dif2") {
-      fazerRoda(0, -zr, "A"); fazerRoda(0, zr, "B");
+      fazerRoda(0, -zr, pr[0]); fazerRoda(0, zr, pr[1]);
+      motorEm(0, -zr); motorEm(0, zr);
       const boba = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xc9ced6 }));
       boba.position.set(ch.xmin + 2, 1, 0);
       corpo.add(boba);
     } else if (r.chassi === "dif4" || r.chassi === "omni") {
       const xf = ch.xmax - raio - 0.5, xt = ch.xmin + raio + 0.5;
-      if (r.chassi === "omni") { fazerRoda(xf, -zr, "A"); fazerRoda(xf, zr, "B"); fazerRoda(xt, -zr, "C"); fazerRoda(xt, zr, "D"); }
-      else { fazerRoda(xf, -zr, "A"); fazerRoda(xf, zr, "B"); fazerRoda(xt, -zr, "A"); fazerRoda(xt, zr, "B"); }
+      if (r.chassi === "omni") {
+        fazerRoda(xf, -zr, pr[0]); fazerRoda(xf, zr, pr[1]); fazerRoda(xt, -zr, pr[2]); fazerRoda(xt, zr, pr[3]);
+        motorEm(xf, -zr); motorEm(xf, zr); motorEm(xt, -zr); motorEm(xt, zr);
+      } else {
+        fazerRoda(xf, -zr, pr[0]); fazerRoda(xf, zr, pr[1]); fazerRoda(xt, -zr, pr[0]); fazerRoda(xt, zr, pr[1]);
+        motorEm((xf + xt) / 2, -zr); motorEm((xf + xt) / 2, zr);
+      }
     } else {
-      for (const [z, porta] of [[-zr, "A"], [zr, "B"]] as [number, string][]) {
+      for (const [z, porta] of [[-zr, pr[0]], [zr, pr[1]]] as [number, string][]) {
         const esteira = new THREE.Mesh(new THREE.BoxGeometry(ch.xmax - ch.xmin, raio * 2, 2.6), pneu);
         esteira.position.set((ch.xmin + ch.xmax) / 2, raio, z);
         corpo.add(esteira);

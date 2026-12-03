@@ -5,7 +5,7 @@
 export type Chassi = "dif2" | "dif4" | "esteira" | "omni";
 
 export type TipoPeca =
-  | "cor" | "ir" | "barra" | "ultrassom" | "ir_dist" | "obstaculo" | "toque" | "giro" | "bussola"
+  | "linha" | "cor" | "ir" | "barra" | "ultrassom" | "ir_dist" | "obstaculo" | "toque" | "giro" | "bussola"
   | "motor_medio" | "servo" | "garra" | "braco_garra" | "cacamba" | "led" | "buzina"
   | "alca" | "botao";
 
@@ -34,6 +34,11 @@ export interface Robo {
   comprimento: number;
   /** Diâmetro das rodas (cm). */
   roda: number;
+  /**
+   * Portas dos motores grandes que giram as rodas (cada roda tem o seu motor).
+   * 2 rodas, 4 rodas e esteiras: [esquerda, direita]. Omni: [frente-esq., frente-dir., trás-esq., trás-dir.].
+   */
+  rodas: string[];
   pecas: Peca[];
 }
 

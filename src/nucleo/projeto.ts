@@ -4,9 +4,9 @@
 import type { Projeto } from "../tipos";
 import { roboPadrao } from "../montagem/pecas";
 import { pistaPorId } from "../pista/pistas_prontas";
-import { EXEMPLOS } from "../programacao/exemplos";
+import { PROGRAMA_VAZIO } from "../programacao/exemplos";
 
-const CHAVE = "simulador-gabutron:projeto";
+const CHAVE = "simulador-gabutron:projeto:v2";
 
 export function projetoNovo(): Projeto {
   return {
@@ -15,7 +15,7 @@ export function projetoNovo(): Projeto {
     aluno: "",
     observacoes: "",
     robo: roboPadrao(),
-    programa: EXEMPLOS[0].codigo,
+    programa: PROGRAMA_VAZIO,
     editor: "blocos",
     arena: pistaPorId("oval"),
     config: { modo: "ideal", indicadores: true, som: true },
@@ -45,7 +45,7 @@ export function validar(d: any): Projeto {
   return {
     ...base, ...d,
     config: { ...base.config, ...(d.config ?? {}) },
-    robo: { ...base.robo, ...d.robo, pecas: Array.isArray(d.robo.pecas) ? d.robo.pecas : [] },
+    robo: { ...base.robo, ...d.robo, pecas: Array.isArray(d.robo.pecas) ? d.robo.pecas : [], rodas: Array.isArray(d.robo.rodas) ? d.robo.rodas : base.robo.rodas },
   };
 }
 
