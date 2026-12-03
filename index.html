@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0c1a24">
+  <meta name="description" content="Simulador de robótica de resgate (OBR) com a placa EV42: monte o robô, programe em blocos ou texto (PSEUDO) e veja funcionando. Feito para celular e computador.">
+  <title>Simulador Robô de Resgate · GabuTRON</title>
+  <link rel="icon" href="./icones/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icones/icone-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <img src="./icones/icone.svg" alt="" width="34" height="34">
+      <div><b>Simulador Robô de Resgate</b><small>GabuTRON · placa EV42</small></div>
+    </div>
+    <nav class="abas" role="tablist" aria-label="Áreas do simulador">
+      <button type="button" role="tab" data-aba="montar"><span class="ico">🔧</span><span>Montar</span></button>
+      <button type="button" role="tab" data-aba="programar"><span class="ico">🧩</span><span>Programar</span></button>
+      <button type="button" role="tab" data-aba="pista"><span class="ico">🗺️</span><span>Pista</span></button>
+      <button type="button" role="tab" data-aba="simular" class="so-celular"><span class="ico">▶</span><span>Simular</span></button>
+    </nav>
+    <div class="acoes-topo">
+      <button type="button" class="bt-topo" id="btProjeto" aria-haspopup="dialog">📁 <span>Projeto</span></button>
+      <button type="button" class="bt-topo" id="btConfig" aria-label="Configurações">⚙️</button>
+    </div>
+  </header>
+
+  <main class="app" data-aba="montar">
+    <section class="painel" id="pnMontar" data-painel="montar" aria-label="Montar o robô"></section>
+
+    <section class="painel" id="pnProgramar" data-painel="programar" aria-label="Programar">
+      <div class="prog-barra">
+        <div class="alternar" role="group" aria-label="Modo de programar">
+          <button type="button" data-modo="blocos" class="ativo">Blocos</button>
+          <button type="button" data-modo="texto">Texto</button>
+        </div>
+        <select id="selExemplo" aria-label="Exemplos">
+          <option value="">Exemplos…</option>
+        </select>
+        <button type="button" id="btAjuda" class="bt-sec">Funções do robô</button>
+        <span class="espaco"></span>
+        <button type="button" class="bt-rodar" data-rodar>▶ Rodar</button>
+      </div>
+      <div class="prog-area">
+        <div id="areaBlocos" class="area-blocos"></div>
+        <div id="areaTexto" class="area-texto" hidden></div>
+        <aside id="ajuda" class="ajuda" hidden></aside>
+      </div>
+    </section>
+
+    <section class="painel" id="pnPista" data-painel="pista" aria-label="Editar a pista"></section>
+
+    <section class="painel sim" id="pnSimular" data-painel="simular" aria-label="Simulação">
+      <div class="sim-cena" id="cena">
+        <div class="sim-topo">
+          <select id="selPista" aria-label="Escolher pista"></select>
+          <div class="cams" role="group" aria-label="Câmera">
+            <button type="button" data-cam="cima" class="ativo" title="Vista de cima">⬇ <span>Cima</span></button>
+            <button type="button" data-cam="livre" title="Girar com o dedo">⟲ <span>Livre</span></button>
+            <button type="button" data-cam="seguir" title="Atrás do robô">🎥 <span>Seguir</span></button>
+          </div>
+          <button type="button" id="btIndicadores" class="ativo" title="Mostrar raios dos sensores">👁 <span class="rotulo">Sensores</span></button>
+        </div>
+        <div class="sim-erro" hidden><div class="sim-erro-texto"></div><button type="button" aria-label="Fechar">✕</button></div>
+        <div class="dica-mover">Robô parado: arraste o robô para testar os sensores.</div>
+      </div>
+      <div class="sim-baixo">
+        <div class="sim-controles">
+          <button type="button" class="bt-rodar" data-rodar>▶ Rodar</button>
+          <button type="button" id="btReiniciar" title="Voltar ao início">↺</button>
+          <button type="button" id="btGirarRobo" title="Girar o robô parado (15°)">⟳</button>
+          <select id="selVel" aria-label="Velocidade">
+            <option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select>
+          <span class="tempo" id="tempo">0,0 s</span>
+          <span class="modo-selo" id="seloModo">ideal</span>
+        </div>
+        <div class="ev42">
+          <button type="button" class="ev42-tijolo" id="ev42" title="Botão da EV42 (evento botao_ev42)">
+            <span class="ev42-nome">EV42</span>
+            <pre class="ev42-tela" id="ev42tela"></pre>
+            <span class="ev42-led" id="ev42led" data-cor="verde"></span>
+          </button>
+          <div class="leituras" id="leituras" aria-live="off"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <dialog id="dlgProjeto" class="dlg">
+    <h2>Projeto</h2>
+    <p class="dica">O projeto fica salvo sozinho neste aparelho. Baixe o arquivo para guardar ou levar para outro aparelho.</p>
+    <div class="lista-botoes">
+      <button type="button" data-acao="relatorio" class="bt-principal">📄 Gerar relatório</button>
+      <button type="button" data-acao="salvar">💾 Baixar projeto</button>
+      <button type="button" data-acao="abrir">📂 Abrir projeto</button>
+      <button type="button" data-acao="novo" class="perigo">✨ Começar do zero</button>
+    </div>
+    <form method="dialog"><button class="bt-sec">Fechar</button></form>
+  </dialog>
+
+  <dialog id="dlgRelatorio" class="dlg">
+    <h2>Relatório</h2>
+    <label class="campo">Seu nome ou apelido<input id="inAluno" maxlength="60" autocomplete="nickname"></label>
+    <label class="campo">Observações (o que você testou, o que deu certo, o que mudaria)
+      <textarea id="inObs" rows="6" maxlength="4000"></textarea></label>
+    <p class="dica">O relatório traz data, hora, sua montagem, o programa e as observações. Abra o arquivo e use "Imprimir / salvar PDF" se precisar de PDF.</p>
+    <div class="lista-botoes">
+      <button type="button" id="btGerarRel" class="bt-principal">Baixar relatório</button>
+      <form method="dialog"><button class="bt-sec">Cancelar</button></form>
+    </div>
+  </dialog>
+
+  <dialog id="dlgConfig" class="dlg">
+    <h2>Configurações</h2>
+    <fieldset class="campo">
+      <legend>Simulação</legend>
+      <label class="opcao"><input type="radio" name="modo" value="ideal"> <span><b>Modo ideal</b><br><small>Sensores e motores perfeitos. Bom para começar.</small></span></label>
+      <label class="opcao"><input type="radio" name="modo" value="realidade"> <span><b>Modo realidade</b><br><small>Ruído nos sensores, motores um pouco diferentes, giroscópio que escorrega e rodas que patinam. Como no robô de verdade.</small></span></label>
+    </fieldset>
+    <label class="opcao"><input type="checkbox" id="chkInd"> <span>Mostrar raios e manchas dos sensores</span></label>
+    <label class="opcao"><input type="checkbox" id="chkSom"> <span>Sons</span></label>
+    <div class="lista-botoes">
+      <button type="button" id="btOffline">⬇ Preparar para usar sem internet</button>
+    </div>
+    <p class="dica sobre">Código aberto (MIT). Usa a linguagem <b>PSEUDO</b>. Logo, nome Gabura, personagens e arte: uso reservado do Gabura Digital.</p>
+    <form method="dialog"><button class="bt-sec">Fechar</button></form>
+  </dialog>
+
+  <dialog id="dlgConfirmar" class="dlg">
+    <p id="txtConfirmar"></p>
+    <div class="lista-botoes">
+      <button type="button" id="btSim" class="bt-principal">Sim</button>
+      <button type="button" id="btNao" class="bt-sec">Cancelar</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

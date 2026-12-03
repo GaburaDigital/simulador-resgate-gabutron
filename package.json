@@ -1,0 +1,28 @@
+{
+  "name": "simulador-gabutron",
+  "version": "0.1.0",
+  "description": "Simulador de robótica de resgate (OBR) com a placa EV42 e a linguagem PSEUDO. Funciona no celular e no computador.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p .",
+    "test": "python3 testes/rodar_todos.py"
+  },
+  "author": "Gabura Digital",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "qrcode": "^1.5.4",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0",
+    "three": "^0.187.0"
+  },
+  "private": true,
+  "type": "module"
+}

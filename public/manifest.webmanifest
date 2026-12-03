@@ -1,0 +1,17 @@
+{
+  "name": "Simulador Robô de Resgate · GabuTRON",
+  "short_name": "GabuTRON",
+  "description": "Monte, programe e teste robôs de resgate (OBR) com a placa EV42.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1a24",
+  "theme_color": "#0c1a24",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
